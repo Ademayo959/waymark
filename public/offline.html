@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f3f1ea" />
+    <title>You're offline | Waymark</title>
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" />
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #f3f1ea;
+        color: #2b3028;
+        font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+        text-align: center;
+        padding: 24px;
+        box-sizing: border-box;
+      }
+      img { height: 27px; width: auto; }
+      h1 { margin: 40px 0 8px; font-size: 34px; line-height: 40px; letter-spacing: -0.05em; font-weight: 600; }
+      p { margin: 0 auto; max-width: 320px; color: #66685f; font-size: 16px; line-height: 24px; }
+      button {
+        margin-top: 24px; height: 40px; padding: 0 20px; border: 0; border-radius: 999px;
+        background: #2b3028; color: #fff; font: 13px Arial, Helvetica, sans-serif; cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/brand/waymark-lockup-dark.png" alt="Waymark" />
+      <h1>You're offline.</h1>
+      <p>Your goals are safe. Reconnect to check in.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>
