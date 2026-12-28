@@ -10,6 +10,7 @@ import {
   type ScheduleRow,
 } from "@/components/dashboard/forms";
 import { getViewer, listGoals, nextCheckin, type Goal } from "@/lib/goals";
+import { frequencyLabel, modeLabel } from "@/lib/options";
 import { daysUntil, format, hourIn, toInputs } from "@/lib/time";
 
 export const metadata = { title: "Home" };
@@ -29,10 +30,10 @@ export default function DashboardHome() {
 }
 
 function repeatLabel(goal: Goal) {
-  if (goal.frequency === "weekly") return "Repeats weekly";
-  if (goal.frequency === "monthly") return "Repeats monthly";
-  if (goal.frequency === "once") return "One check-in";
-  return "No check-in set";
+  const mode = `${modeLabel(goal.mode)} mode`;
+  if (!goal.frequency) return "No check-in set";
+  if (goal.frequency === "once") return `One check-in · ${mode}`;
+  return `Repeats ${frequencyLabel(goal.frequency)!.toLowerCase()} · ${mode}`;
 }
 
 async function Home() {
@@ -102,7 +103,7 @@ async function Home() {
                 {format(next.next_checkin_at!, tz, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
               </p>
               <Link
-                href="/dashboard/check-ins"
+                href={`/dashboard/check-ins?goal=${next.id}`}
                 className="mt-[14px] flex h-[38px] w-fit items-center rounded-full bg-white px-5 text-[14px] tracking-[-0.01em] text-ink transition-opacity hover:opacity-90"
               >
                 Start check-in early
@@ -125,7 +126,7 @@ async function Home() {
       {/* Add a goal */}
       <section id="add-goal" className={`${card} mt-6 scroll-mt-6`}>
         <h2 className={cardTitle}>Add a goal</h2>
-        <p className={cardSub}>Type it in. Photo capture, where we pull goals out of your notes, is coming soon.</p>
+        <p className={cardSub}>Type it in, or tap the camera to pull goals from a photo of your list.</p>
         <AddGoalForm />
       </section>
 

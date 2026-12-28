@@ -10,7 +10,10 @@ import {
   type ActionState,
 } from "@/app/dashboard/actions";
 import { guard, showError, toast, useResultToast } from "@/components/toast";
-import { CameraIcon } from "./icons";
+import { FrequencySelect, ModeSelect, nativeControl } from "./pickers";
+import { ScanGoalsButton } from "./scan-goals";
+
+export { nativeControl };
 
 const idle: ActionState = { status: "idle" };
 
@@ -18,10 +21,6 @@ const idle: ActionState = { status: "idle" };
 const safeAddGoal = guard(addGoal);
 const safeLogProgress = guard(logProgress);
 const safeSaveSchedules = guard(saveSchedules);
-
-/** Native date/time controls, matching the design's browser-default look. */
-export const nativeControl =
-  "h-[37px] rounded-[8px] border border-[#d5d6d4] bg-white px-2.5 font-[Arial,Helvetica,sans-serif] text-[15px] tracking-normal text-ink [font-variation-settings:normal] focus:border-ink focus:outline-none";
 
 /** Runs a Server Action from an event handler and toasts any error. */
 async function runAction(fn: () => Promise<ActionState>) {
@@ -60,15 +59,7 @@ export function AddGoalForm() {
           placeholder="This year, I want to…"
           className="h-full min-w-0 flex-1 bg-transparent font-[Arial,Helvetica,sans-serif] text-base tracking-normal [font-variation-settings:normal] placeholder:text-placeholder focus:outline-none"
         />
-        <button
-          type="button"
-          disabled
-          title="Photo capture is coming soon"
-          aria-label="Add goals from a photo (coming soon)"
-          className="mr-2 flex h-[42px] w-[42px] shrink-0 cursor-not-allowed items-center justify-center rounded-full bg-white"
-        >
-          <CameraIcon width={18} height={18} />
-        </button>
+        <ScanGoalsButton />
         <button
           type="submit"
           disabled={pending}
@@ -81,49 +72,6 @@ export function AddGoalForm() {
   );
 }
 
-/* ---------- Frequency segmented control ---------- */
-
-const FREQUENCIES = [
-  { value: "once", label: "Once" },
-  { value: "weekly", label: "Weekly" },
-  { value: "monthly", label: "Monthly" },
-] as const;
-
-export function Segmented({
-  name,
-  value,
-  onChange,
-  label,
-}: {
-  name: string;
-  value: string;
-  onChange: (v: string) => void;
-  label: string;
-}) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex h-[35px] w-fit items-center rounded-full bg-paper p-[3px]">
-      {FREQUENCIES.map((f) => (
-        <label
-          key={f.value}
-          className={`flex h-full cursor-pointer items-center rounded-full px-[13px] text-[14px] tracking-[-0.01em] transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink/40 ${
-            value === f.value ? "bg-ink text-white" : "text-ink hover:bg-white/70"
-          }`}
-        >
-          <input
-            type="radio"
-            name={name}
-            value={f.value}
-            checked={value === f.value}
-            onChange={() => onChange(f.value)}
-            className="sr-only"
-          />
-          {f.label}
-        </label>
-      ))}
-    </div>
-  );
-}
-
 /* ---------- Set your check-ins (several goals at once) ---------- */
 
 export type ScheduleRow = { id: string; title: string; date: string; time: string; frequency: string };
@@ -131,9 +79,6 @@ export type ScheduleRow = { id: string; title: string; date: string; time: strin
 export function ScheduleList({ rows, tz }: { rows: ScheduleRow[]; tz: string }) {
   const [state, action, pending] = useActionState(safeSaveSchedules, idle);
   useResultToast(state);
-  const [freq, setFreq] = useState<Record<string, string>>(
-    Object.fromEntries(rows.map((r) => [r.id, r.frequency])),
-  );
 
   return (
     <form action={action} noValidate>
@@ -163,13 +108,7 @@ export function ScheduleList({ rows, tz }: { rows: ScheduleRow[]; tz: string }) 
                 aria-label={`Check-in time for ${row.title}`}
                 className={`${nativeControl} w-[121px]`}
               />
-              <input type="hidden" name="frequency" value={freq[row.id]} />
-              <Segmented
-                name={`freq-${row.id}`}
-                label={`How often to check in on ${row.title}`}
-                value={freq[row.id]}
-                onChange={(v) => setFreq((f) => ({ ...f, [row.id]: v }))}
-              />
+              <FrequencySelect defaultValue={row.frequency} label={`How often to check in on ${row.title}`} />
             </div>
           </li>
         ))}
@@ -187,13 +126,11 @@ export function ScheduleList({ rows, tz }: { rows: ScheduleRow[]; tz: string }) 
 
 /* ---------- Single goal schedule (goal detail, saves on change) ---------- */
 
-export function ScheduleEditor({ row, tz }: { row: ScheduleRow; tz: string }) {
+export function ScheduleEditor({ row, tz }: { row: ScheduleRow & { mode: string }; tz: string }) {
   const [state, action, pending] = useActionState(safeSaveSchedules, idle);
   useResultToast(state);
-  const [freq, setFreq] = useState(row.frequency);
 
-  // Saves as soon as the date, time or frequency changes. The radios are named
-  // "frequency", so the submitted form already has the new value.
+  // Saves as soon as the date, time, frequency or mode changes.
   return (
     <form action={action} noValidate onChange={(e) => e.currentTarget.requestSubmit()}>
       <input type="hidden" name="tz" value={tz} />
@@ -214,8 +151,9 @@ export function ScheduleEditor({ row, tz }: { row: ScheduleRow; tz: string }) {
           className={`${nativeControl} w-[121px]`}
         />
       </div>
-      <div className="mt-3 flex items-center gap-3">
-        <Segmented name="frequency" label="How often to check in" value={freq} onChange={setFreq} />
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <FrequencySelect defaultValue={row.frequency} label="How often to check in" />
+        <ModeSelect defaultValue={row.mode} label="Who checks in on this goal" />
         <span aria-live="polite" className="text-[13px] text-muted">
           {pending ? "Saving…" : state.status === "ok" ? "Saved" : ""}
         </span>

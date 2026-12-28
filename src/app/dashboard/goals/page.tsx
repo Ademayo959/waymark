@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { DemoNote } from "@/components/dashboard/demo-note";
 import { GoalActions, LogProgressForm, ScheduleEditor } from "@/components/dashboard/forms";
 import { getViewer, listEvents, listGoals, type Goal, type GoalStatus } from "@/lib/goals";
+import { frequencyLabel, modeLabel } from "@/lib/options";
 import { format, toInputs } from "@/lib/time";
 
 export const metadata = { title: "Goals" };
@@ -34,11 +35,11 @@ export default function GoalsPage(props: PageProps<"/dashboard/goals">) {
 }
 
 function scheduleLine(goal: Goal, tz: string) {
-  const freq =
-    goal.frequency === "weekly" ? "Weekly" : goal.frequency === "monthly" ? "Monthly" : goal.frequency === "once" ? "Once" : null;
+  const freq = frequencyLabel(goal.frequency);
   if (!goal.next_checkin_at) return "No check-in set";
   const date = format(goal.next_checkin_at, tz, { day: "numeric", month: "short" });
-  return freq === "Once" ? `Once · ${date}` : `${freq ?? "Check-in"} · next ${date}`;
+  const when = freq === "Once" ? `Once · ${date}` : `${freq ?? "Check-in"} · next ${date}`;
+  return `${when} · ${modeLabel(goal.mode)}`;
 }
 
 async function GoalsView({ searchParams }: { searchParams: PageProps<"/dashboard/goals">["searchParams"] }) {
@@ -143,6 +144,13 @@ async function GoalsView({ searchParams }: { searchParams: PageProps<"/dashboard
                   {selected.done_means ? `Done means: ${selected.done_means}` : "Add what “done” looks like when you check in."}
                 </p>
 
+                <Link
+                  href={`/dashboard/check-ins?goal=${selected.id}`}
+                  className="mt-4 inline-flex h-[38px] items-center rounded-full bg-ink px-5 text-[14px] tracking-[-0.01em] text-white transition-opacity hover:opacity-85"
+                >
+                  Open check-in chat
+                </Link>
+
                 <h3 className="mt-[22px] text-[17px] font-semibold tracking-[-0.03em]">Check-in schedule</h3>
                 <ScheduleEditor
                   tz={tz}
@@ -153,6 +161,7 @@ async function GoalsView({ searchParams }: { searchParams: PageProps<"/dashboard
                       ? toInputs(selected.next_checkin_at, tz)
                       : { date: toInputs(new Date(now.getTime() + 14 * 86_400_000), tz).date, time: "07:00" }),
                     frequency: selected.frequency ?? "weekly",
+                    mode: selected.mode,
                   }}
                 />
 

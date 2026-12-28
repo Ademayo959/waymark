@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { TimezoneSync } from "@/components/dashboard/timezone-sync";
+import { RemindersPrompt } from "@/components/pwa/reminders";
 import { getViewer } from "@/lib/goals";
+import { vapidPublicKey } from "@/lib/push";
 import { signOut } from "./actions";
 
 export const metadata: Metadata = {
@@ -31,6 +33,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
   return (
     <div className="min-h-screen bg-paper">
       <TimezoneSync />
+      <RemindersPrompt vapidKey={vapidPublicKey()} />
       <Sidebar
         footer={
           <Suspense fallback={null}>

@@ -66,19 +66,24 @@ export function hourIn(tz: string, now = new Date()) {
   return parts(now, tz).hour;
 }
 
+/** Adds one period of `frequency` to `date`, in UTC. */
+export function addPeriod(date: Date, frequency: string) {
+  const d = new Date(date);
+  if (frequency === "daily") d.setUTCDate(d.getUTCDate() + 1);
+  else if (frequency === "weekly") d.setUTCDate(d.getUTCDate() + 7);
+  else if (frequency === "monthly") d.setUTCMonth(d.getUTCMonth() + 1);
+  else if (frequency === "quarterly") d.setUTCMonth(d.getUTCMonth() + 3);
+  else if (frequency === "yearly") d.setUTCFullYear(d.getUTCFullYear() + 1);
+  return d;
+}
+
 /** Rolls a repeating check-in forward to the next occurrence after `now`. */
-export function nextOccurrence(
-  at: Date | string | null,
-  frequency: "once" | "weekly" | "monthly" | null,
-  now = new Date(),
-): Date | null {
+export function nextOccurrence(at: Date | string | null, frequency: string | null, now = new Date()): Date | null {
   if (!at) return null;
-  const next = new Date(at);
-  if (frequency === "weekly") {
-    while (next <= now) next.setUTCDate(next.getUTCDate() + 7);
-  } else if (frequency === "monthly") {
-    while (next <= now) next.setUTCMonth(next.getUTCMonth() + 1);
-  }
+  let next = new Date(at);
+  if (!frequency || frequency === "once") return next;
+  // Bounded so a bad date can't loop forever.
+  for (let i = 0; i < 5000 && next <= now; i++) next = addPeriod(next, frequency);
   return next;
 }
 

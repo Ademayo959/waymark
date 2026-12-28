@@ -3,6 +3,7 @@ import { Footer } from "@/components/site/footer";
 import { Hero } from "@/components/site/hero";
 import { HeroGoalForm } from "@/components/site/hero-goal-form";
 import { Nav } from "@/components/site/nav";
+import { InstallPopup } from "@/components/pwa/install-popup";
 import {
   Faq,
   Modes,
@@ -17,6 +18,7 @@ export default function Home() {
   return (
     <>
       <Nav variant="main" />
+      <InstallPopup />
       <main>
         <Hero>
           <HeroGoalForm />

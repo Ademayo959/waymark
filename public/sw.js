@@ -4,7 +4,7 @@
 //   offline, a page shows /offline.html instead.
 // - Push: shows check-in reminders once the server starts sending them.
 
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC_CACHE = `waymark-static-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/brand/waymark-lockup-dark.png"];
@@ -36,9 +36,12 @@ function isStatic(url) {
   );
 }
 
+// In local development, files change on every save, so don't cache anything.
+const DEV = ["localhost", "127.0.0.1"].includes(self.location.hostname);
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  if (request.method !== "GET") return;
+  if (DEV || request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 

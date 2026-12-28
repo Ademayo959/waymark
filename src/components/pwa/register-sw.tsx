@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect } from "react";
+import { captureInstallPrompt } from "./install-store";
 
-/**
- * Registers /sw.js. Skipped in development so cached build files never mix
- * with hot-reloaded ones; test it with `npm run build && npm start`.
- */
+// Start listening for Chrome's install event as soon as this bundle loads.
+captureInstallPrompt();
+
+/** Registers /sw.js (offline page, caching and push notifications). */
 export function RegisterServiceWorker() {
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    if (!("serviceWorker" in navigator)) return;
     navigator.serviceWorker
       .register("/sw.js", { scope: "/", updateViaCache: "none" })
       .catch((error) => console.error("Service worker registration failed:", error));

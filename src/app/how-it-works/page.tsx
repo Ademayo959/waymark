@@ -151,7 +151,7 @@ export default function HowItWorksPage() {
             <Step
               n="04"
               title="Talk it through"
-              body="Done? Tick it. Not yet? Work out what got in the way, in Patient, Normal or Angry dad mode."
+              body="Done? Tick it. Not yet? Work out what got in the way, in Soft, Normal or Strict father mode."
               image="/images/bgTreeEnhanced.jpeg"
               imagePosition="50% 30%"
               imageSide="left"

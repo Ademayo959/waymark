@@ -47,3 +47,14 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Supabase.
   It also handles push notifications, ready for check-in reminders.
 - It only registers in production. Test with `npm run build && npm start` (stop `npm run dev` first).
   Installing needs HTTPS, except on `localhost`.
+
+## Check-ins, AI and reminders
+
+- Run `supabase/migrations/20251228000000_checkins_chat_push.sql` after the first two migrations.
+- Env vars (see `.env.example`): `GEMINI_API_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`,
+  `CRON_SECRET`, `SUPABASE_SECRET_KEY`. Generate VAPID keys with `npx web-push generate-vapid-keys`.
+- `/dashboard/check-ins`: one chat per goal, in Soft, Normal or Strict father mode (`src/lib/ai.ts`). When the user
+  reports progress or says they've finished, the goal is updated and a history entry is added.
+- The camera button on Home reads goals from a photo with Gemini, adds them, then asks for frequency and mode.
+- `vercel.json` runs `/api/cron/checkins` daily at 17:00 UTC (Vercel Hobby allows once a day). It writes the opening
+  message for every check-in due in the next 12 hours, sends the push, and moves repeating check-ins on.

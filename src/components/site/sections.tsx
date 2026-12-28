@@ -203,20 +203,20 @@ export function Reminders() {
 export function Modes() {
   const modes = [
     {
-      name: "Patient",
+      name: "Soft",
       tagline: "Gentle and encouraging.",
       sample: "No rush. What got in the way this month?",
       bubble: "bg-sage",
     },
     {
       name: "Normal",
-      tagline: "Balanced and direct.",
+      tagline: "Like a friend who remembers.",
       sample: "How far did you get, and what’s next?",
       bubble: "bg-paper",
     },
     {
-      name: "Angry dad",
-      tagline: "Strict, never insulting.",
+      name: "Strict father",
+      tagline: "High standards, never insulting.",
       sample: "You said this mattered. So what happened?",
       bubble: "bg-white",
     },

@@ -1,13 +1,16 @@
 import "server-only";
+import { cache } from "react";
 import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Frequency, Mode } from "@/lib/options";
+import { firstName, verifiedUser } from "@/lib/session";
 import { getAuthClient } from "@/lib/supabase/server";
 import { nextOccurrence, safeTimeZone, toInputs, zonedToUtc } from "@/lib/time";
 
 export type GoalStatus = "active" | "done" | "paused";
-export type Frequency = "once" | "weekly" | "monthly";
+export type { Frequency, Mode };
 
 export type Goal = {
   id: string;
@@ -16,6 +19,7 @@ export type Goal = {
   status: GoalStatus;
   progress: number;
   frequency: Frequency | null;
+  mode: Mode;
   next_checkin_at: string | null;
   created_at: string;
 };
@@ -31,23 +35,19 @@ export type Viewer =
  * runs on sample data so the UI can be previewed; with keys it requires a
  * signed-in user and every query is limited by row-level security.
  */
-export async function getViewer(): Promise<Viewer> {
+// Memoised per request: the layout and the page both ask for the viewer.
+export const getViewer = cache(async (): Promise<Viewer> => {
   // Dashboard data is per request and depends on the current time.
   await io();
-  const tz = safeTimeZone((await cookies()).get("tz")?.value);
-  const supabase = await getAuthClient();
+  const [cookieStore, supabase] = await Promise.all([cookies(), getAuthClient()]);
+  const tz = safeTimeZone(cookieStore.get("tz")?.value);
   if (!supabase) return { mode: "demo", name: "Ada", tz };
+  const user = await verifiedUser(supabase);
+  if (!user) redirect("/login");
+  return { mode: "live", name: firstName(user.meta, user.email), email: user.email, tz, supabase };
+});
 
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) redirect("/login");
-
-  const meta = data.user.user_metadata ?? {};
-  const fullName = String(meta.full_name ?? meta.name ?? "").trim();
-  const name = fullName.split(/\s+/)[0] || data.user.email?.split("@")[0] || "there";
-  return { mode: "live", name, email: data.user.email ?? "", tz, supabase };
-}
-
-const GOAL_COLUMNS = "id,title,done_means,status,progress,frequency,next_checkin_at,created_at";
+const GOAL_COLUMNS = "id,title,done_means,status,progress,frequency,mode,next_checkin_at,created_at";
 
 export async function listGoals(viewer: Viewer): Promise<Goal[]> {
   if (viewer.mode === "demo") return demoGoals(viewer.tz);
@@ -114,6 +114,7 @@ function demoGoals(tz: string): Goal[] {
       status: "active",
       progress: 40,
       frequency: "weekly",
+      mode: "normal",
       next_checkin_at: at_(9, 7),
       created_at: created,
     },
@@ -124,6 +125,7 @@ function demoGoals(tz: string): Goal[] {
       status: "active",
       progress: 66,
       frequency: "monthly",
+      mode: "soft",
       next_checkin_at: at_(35, 18),
       created_at: created,
     },
@@ -133,7 +135,8 @@ function demoGoals(tz: string): Goal[] {
       done_means: "One book a month, any genre.",
       status: "active",
       progress: 33,
-      frequency: "once",
+      frequency: "quarterly",
+      mode: "strict",
       next_checkin_at: at_(95, 19),
       created_at: created,
     },

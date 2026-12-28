@@ -8,7 +8,7 @@
   --color-paper: #f3f1ea; /* page background */
   --color-stone: #e9e6dd; /* alternate section background */
   --color-ink: #2b3028; /* text, dark sections, buttons */
-  --color-sage: #e4e8da; /* "Patient" bubble */
+  --color-sage: #e4e8da; /* "Soft" bubble and your chat messages */
   --color-grey: #85877c; /* soft second half of headlines */
   --color-taupe: #7d7b74; /* soft headline on stone/white/ink */
   --color-muted: #66685f; /* body copy */
@@ -55,4 +55,45 @@ body {
   html {
     scroll-behavior: auto;
   }
+}
+
+/* Check-in chat: WhatsApp-style beige wallpaper with faint goal doodles
+   (cairn, flag, mountain, star, book, tick, sun, heart). */
+.chat-wallpaper {
+  background-color: #efeae2;
+  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180' fill='none' stroke='%23000' stroke-opacity='0.07' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><ellipse cx='28' cy='34' rx='9' ry='5'/><ellipse cx='30' cy='45' rx='13' ry='6'/><ellipse cx='28' cy='58' rx='17' ry='7'/><path d='M80 20v30M80 20h18l-4 6 4 6H80'/><path d='M130 52l14-24 9 15 5-8 12 17z'/><path d='M22 120l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z'/><path d='M72 108h18a6 6 0 0 1 6 6v22H78a6 6 0 0 0-6 6zM96 114v28'/><circle cx='140' cy='120' r='11'/><path d='M135 120l4 4 7-8'/><path d='M60 168c4-8 14-8 18 0M100 80a8 8 0 1 0 0 0.1M96 66v-4M104 66v-4M110 80h4M86 80h4'/><path d='M150 160c-6-6-14 2-8 8l8 8 8-8c6-6-2-14-8-8z'/></svg>");
+  background-size: 180px 180px;
+}
+
+.typing-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.typing-dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #85877c;
+  animation: typing 1.2s infinite ease-in-out;
+}
+.typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typing {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typing-dots span { animation: none; }
+}
+
+/* Install / notification popup entrance. */
+.popup-in {
+  animation: popup-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes popup-in {
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .popup-in { animation: none; }
 }

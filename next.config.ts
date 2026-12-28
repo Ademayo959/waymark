@@ -3,6 +3,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  experimental: {
+    // Goal photos are shrunk in the browser, but some formats (HEIC) can't be,
+    // so allow up to 5 MB. The scan action itself rejects anything over 4 MB.
+    serverActions: { bodySizeLimit: "5mb" },
+  },
   async headers() {
     return [
       {

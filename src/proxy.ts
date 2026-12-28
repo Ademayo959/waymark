@@ -35,11 +35,10 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  // Triggers a token refresh when needed. Don't run code between creating the
-  // client and this call.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Verifies the session (locally, with asymmetric signing keys) and refreshes
+  // the token when needed. Don't run code between creating the client and this call.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? data.claims : null;
 
   // Only redirect page loads. Server Actions (POST) expect an action response,
   // not an HTML page, so they check the session themselves.
@@ -64,6 +63,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Skip static files, images and PWA files.
-    "/((?!_next/static|_next/image|images/|brand/|icons/|icon.png|apple-icon.png|favicon.ico|manifest.webmanifest|sw.js|offline.html).*)",
+    "/((?!api/cron|_next/static|_next/image|images/|brand/|icons/|icon.png|apple-icon.png|favicon.ico|manifest.webmanifest|sw.js|offline.html).*)",
   ],
 };
