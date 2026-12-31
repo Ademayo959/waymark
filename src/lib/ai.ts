@@ -279,11 +279,36 @@ export async function openingMessage(opts: { goal: GoalContext; name: string; tz
   }
 }
 
-export function fallbackOpening(goal: GoalContext, name: string) {
+const OPENERS: Record<Mode, ((name: string, goal: string, freq: string) => string)[]> = {
+  soft: [
+    (n, g) => `Hey ${n} 🙂 just thinking of you. How's "${g}" going? No pressure.`,
+    (n, g) => `Hi ${n}, gentle check-in. How are you feeling about "${g}" lately?`,
+    (n, g) => `Hey you. Whatever this week looked like, I'd love to hear how "${g}" is going.`,
+    (n, g, f) => `Hi ${n} 🌱 it's your ${f} check-in. Any small win with "${g}"?`,
+  ],
+  normal: [
+    (n, g) => `Hey ${n}, how are you doing? How's "${g}" coming along?`,
+    (n, g) => `${n}! Quick check-in. Where are you at with "${g}"?`,
+    (n, g, f) => `Hey ${n}, it's ${f} check-in time. How did "${g}" go?`,
+    (n, g) => `Hope your day was good, ${n}. So, "${g}". How's it going?`,
+  ],
+  strict: [
+    (n, g) => `${n}. Check-in time. Where are you with "${g}"?`,
+    (n, g) => `${n}, you said "${g}" mattered. Show me the progress.`,
+    (n, g, f) => `${n}. This is your ${f} check. "${g}". Numbers, please.`,
+    (n, g) => `Good evening, ${n}. Report on "${g}". What did you actually do?`,
+  ],
+};
+
+/** A friendly opener without calling Gemini. Varies by day so it doesn't repeat. */
+export function fallbackOpening(goal: GoalContext, name: string, seed = Date.now()) {
   const title = goal.title.charAt(0).toLowerCase() + goal.title.slice(1);
-  if (goal.mode === "soft") return `Hey ${name} 🙂 just thinking of you. How's "${title}" going? No pressure.`;
-  if (goal.mode === "strict") return `${name}. Check-in time. Where are you with "${title}"?`;
-  return `Hey ${name}, how are you doing? How's "${title}" coming along?`;
+  const freq = (frequencyLabel(goal.frequency) ?? "regular").toLowerCase();
+  const options = OPENERS[goal.mode] ?? OPENERS.normal;
+  const day = Math.floor(seed / 86_400_000);
+  let h = day;
+  for (const c of goal.title) h = (h * 31 + c.charCodeAt(0)) | 0;
+  return options[Math.abs(h) % options.length](name, title, freq);
 }
 
 export type ExtractedGoal = { title: string; done_means: string | null };

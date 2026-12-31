@@ -111,7 +111,7 @@ function CheckEmail({ email }: { email: string }) {
   );
 }
 
-export function SignUpForm() {
+export function SignUpForm({ google = false }: { google?: boolean }) {
   const goal = (useSearchParams().get("goal") ?? "").trim().slice(0, 200);
   const [state, action, pending] = useActionState(safeSignUp, initialState);
   useResultToast(state);
@@ -120,7 +120,7 @@ export function SignUpForm() {
 
   return (
     <>
-      <GoogleButton />
+      {google ? <GoogleButton /> : <div className="mt-[13px]" />}
       <form action={action} noValidate>
         {goal && <input type="hidden" name="goal" value={goal} />}
         <Field id="name" label="Name" type="text" autoComplete="name" placeholder="Your name" required />
@@ -148,7 +148,7 @@ export function SignUpForm() {
   );
 }
 
-export function LogInForm() {
+export function LogInForm({ google = false }: { google?: boolean }) {
   const params = useSearchParams();
   const next = params.get("next") ?? undefined;
   const [state, action, pending] = useActionState(safeLogIn, initialState);
@@ -162,7 +162,7 @@ export function LogInForm() {
 
   return (
     <>
-      <GoogleButton next={next} />
+      {google ? <GoogleButton next={next} /> : <div className="mt-[13px]" />}
       <form action={action} noValidate>
         {next && <input type="hidden" name="next" value={next} />}
         <Field id="email" label="Email" type="email" autoComplete="email" placeholder="you@example.com" required />

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Caveat, Inter } from "next/font/google";
 import { RegisterServiceWorker } from "@/components/pwa/register-sw";
 import { AppToaster } from "@/components/toast";
+import { publicSite } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({
@@ -16,13 +17,12 @@ const caveat = Caveat({
   subsets: ["latin"],
 });
 
-const SITE = (process.env.SITE_URL || "https://waymark-anp.vercel.app").replace(/\/$/, "");
 const DESCRIPTION =
   "Pick your checkpoints, then talk through your progress with an AI that remembers what you said you'd do.";
 
 export const metadata: Metadata = {
   // Makes the share image URLs absolute, which X and WhatsApp need.
-  metadataBase: new URL(SITE.startsWith("http://localhost") ? "https://waymark-anp.vercel.app" : SITE),
+  metadataBase: new URL(publicSite()),
   title: {
     default: "Waymark | Set your goals. We'll check on you.",
     template: "%s | Waymark",

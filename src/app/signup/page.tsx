@@ -10,7 +10,8 @@ export default function SignUpPage() {
     <AuthLayout title="Start your path." subtitle="Create an account, then add your first goal.">
       {/* useSearchParams (the hero goal) needs a Suspense boundary. */}
       <Suspense>
-        <SignUpForm />
+        {/* Set GOOGLE_AUTH_ENABLED=true once the Google provider is on in Supabase. */}
+        <SignUpForm google={process.env.GOOGLE_AUTH_ENABLED === "true"} />
       </Suspense>
     </AuthLayout>
   );

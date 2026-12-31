@@ -46,6 +46,14 @@ export async function sendMessage(id: string, text: string): Promise<ChatResult>
   const s = await requireSession();
   if (!s) return fail(DEMO_MESSAGE);
 
+  // Shares the free Gemini quota fairly: at most 20 messages per user per 10 minutes.
+  const { count } = await s.supabase
+    .from("chat_messages")
+    .select("id", { count: "exact", head: true })
+    .eq("role", "user")
+    .gte("created_at", new Date(Date.now() - 10 * 60_000).toISOString());
+  if ((count ?? 0) >= 20) return fail("That's a lot of messages. Take a breather and try again in a few minutes.");
+
   const [{ data: goal }, { data: recent }] = await Promise.all([
     s.supabase.from("goals").select(GOAL_FIELDS).eq("id", id).maybeSingle<GoalRow>(),
     s.supabase

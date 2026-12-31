@@ -6,6 +6,7 @@ import { z } from "zod";
 import { importFirstGoal } from "@/lib/first-goal";
 import { getAuthClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/safe-next";
+import { configuredSite, isLocalUrl } from "@/lib/site";
 
 export type AuthState =
   | { status: "idle" }
@@ -66,19 +67,15 @@ function isRateLimit(code: string | undefined) {
   return code === "over_email_send_rate_limit" || code === "over_request_rate_limit";
 }
 
-function isLocal(url: string) {
-  return /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?(\/|$)/i.test(url);
-}
-
 /**
  * The origin used in email and OAuth links. In production a localhost
  * SITE_URL (copied from .env.local) is ignored, otherwise every confirmation
  * and reset link would send users to localhost.
  */
 async function siteOrigin() {
-  const configured = process.env.SITE_URL?.trim().replace(/\/$/, "");
+  const configured = configuredSite();
   const prod = process.env.NODE_ENV === "production";
-  if (configured && !(prod && isLocal(configured))) return configured;
+  if (configured && !(prod && isLocalUrl(configured))) return configured;
   if (prod && process.env.VERCEL_PROJECT_PRODUCTION_URL) {
     return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
   }

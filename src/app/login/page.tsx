@@ -9,7 +9,8 @@ export default function LogInPage() {
   return (
     <AuthLayout title="Welcome back." subtitle="Log in to check in on your goals.">
       <Suspense>
-        <LogInForm />
+        {/* Set GOOGLE_AUTH_ENABLED=true once the Google provider is on in Supabase. */}
+        <LogInForm google={process.env.GOOGLE_AUTH_ENABLED === "true"} />
       </Suspense>
     </AuthLayout>
   );
