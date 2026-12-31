@@ -17,6 +17,15 @@ const caveat = Caveat({
   subsets: ["latin"],
 });
 
+// Plain static URL (no query string) so WhatsApp, LinkedIn and X all fetch it.
+const SHARE_IMAGE = {
+  url: "/og.jpg",
+  secureUrl: `${publicSite()}/og.jpg`,
+  width: 1200,
+  height: 630,
+  type: "image/jpeg",
+  alt: "Waymark: Set your goals. We'll check on you. A hiker walking a green mountain ridge.",
+};
 const DESCRIPTION =
   "Pick your checkpoints, then talk through your progress with an AI that remembers what you said you'd do.";
 
@@ -35,11 +44,13 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     url: "/",
     locale: "en_GB",
+    images: [SHARE_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: "Waymark | Set your goals. We'll check on you.",
     description: DESCRIPTION,
+    images: [{ url: SHARE_IMAGE.url, alt: SHARE_IMAGE.alt }],
   },
   applicationName: "Waymark",
   appleWebApp: { capable: true, title: "Waymark", statusBarStyle: "default" },

@@ -21,6 +21,11 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Let crawlers and browsers cache the share image for a day.
+        source: "/og.jpg",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
+      },
+      {
         // Browsers must always fetch the latest service worker.
         source: "/sw.js",
         headers: [

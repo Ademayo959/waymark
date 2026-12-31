@@ -63,6 +63,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Skip static files, images and PWA files.
-    "/((?!api/cron|opengraph-image|twitter-image|_next/static|_next/image|images/|brand/|icons/|icon.png|apple-icon.png|favicon.ico|manifest.webmanifest|sw.js|offline.html).*)",
+    "/((?!api/cron|og.jpg|robots.txt|_next/static|_next/image|images/|brand/|icons/|icon.png|apple-icon.png|favicon.ico|manifest.webmanifest|sw.js|offline.html).*)",
   ],
 };
