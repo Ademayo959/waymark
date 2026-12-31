@@ -39,11 +39,13 @@ export function ScanGoalsButton() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [scanning, start] = useTransition();
   const [camera, setCamera] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
   const [found, setFound] = useState<{ id: string; title: string }[] | null>(null);
 
   function scan(file: File) {
+    const url = URL.createObjectURL(file);
+    setPreview(url);
     start(async () => {
-      const loading = toast.loading("Reading your goals…");
       try {
         const data = new FormData();
         data.set("image", await shrink(file));
@@ -53,7 +55,8 @@ export function ScanGoalsButton() {
       } catch (error) {
         showError(error);
       } finally {
-        toast.dismiss(loading);
+        setPreview(null);
+        URL.revokeObjectURL(url);
         if (inputRef.current) inputRef.current.value = "";
       }
     });
@@ -105,8 +108,54 @@ export function ScanGoalsButton() {
           />,
           document.body,
         )}
+      {scanning && createPortal(<ScanningOverlay src={preview} />, document.body)}
       {found && createPortal(<SetupDialog goals={found} onClose={() => setFound(null)} />, document.body)}
     </>
+  );
+}
+
+const SCAN_STEPS = ["Reading your handwriting…", "Finding your goals…", "Tidying them up…", "Adding them to your list…"];
+
+/** Shown while Gemini reads the photo: the photo with a moving scan line and changing status text. */
+function ScanningOverlay({ src }: { src: string | null }) {
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setStep((s) => Math.min(s + 1, SCAN_STEPS.length - 1)), 1800);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="scan-status"
+      aria-busy="true"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/80 p-6 backdrop-blur-sm"
+    >
+      <div className="w-full max-w-[360px] text-center text-white">
+        <div className="relative mx-auto aspect-[3/4] w-full max-w-[280px] overflow-hidden rounded-[18px] bg-white/10 shadow-2xl ring-1 ring-white/15">
+          {src && (
+            // A local blob of the user's own photo, so next/image isn't needed.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={src} alt="Your photo" className="h-full w-full object-cover opacity-90" />
+          )}
+          <div aria-hidden="true" className="scan-line absolute inset-x-0 h-16" />
+          <div aria-hidden="true" className="absolute inset-0 rounded-[18px] ring-2 ring-inset ring-white/40" />
+        </div>
+        <div className="mt-6 flex items-center justify-center gap-3">
+          <span aria-hidden="true" className="size-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+          <p id="scan-status" aria-live="polite" className="text-[18px] font-semibold tracking-[-0.03em]">
+            {SCAN_STEPS[step]}
+          </p>
+        </div>
+        <p className="mt-2 text-[14px] text-white/70">This usually takes a few seconds.</p>
+        <div aria-hidden="true" className="mx-auto mt-4 flex max-w-[200px] gap-1.5">
+          {SCAN_STEPS.map((_, i) => (
+            <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= step ? "bg-white" : "bg-white/25"}`} />
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 

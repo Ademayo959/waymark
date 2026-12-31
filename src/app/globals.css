@@ -97,3 +97,17 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .popup-in { animation: none; }
 }
+
+/* Photo scan: a soft light sweeping down the photo while Gemini reads it. */
+.scan-line {
+  top: -4rem;
+  background: linear-gradient(to bottom, transparent, rgb(228 232 218 / 0.55) 70%, rgb(255 255 255 / 0.95) 96%, transparent);
+  animation: scan-sweep 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes scan-sweep {
+  from { top: -4rem; }
+  to { top: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-line { animation: none; top: 45%; opacity: 0.6; }
+}
