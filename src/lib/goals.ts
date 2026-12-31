@@ -77,6 +77,32 @@ export async function listEvents(viewer: Viewer, goalId: string): Promise<GoalEv
   return data as GoalEvent[];
 }
 
+/** Every goal update for the Journey page, newest first. */
+export async function listAllEvents(viewer: Viewer, limit = 300): Promise<GoalEvent[]> {
+  if (viewer.mode === "demo") return demoEvents(viewer.tz);
+  const { data, error } = await viewer.supabase
+    .from("goal_events")
+    .select("id,goal_id,note,created_at")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) {
+    console.error("listAllEvents failed:", error.code, error.message);
+    return [];
+  }
+  return data as GoalEvent[];
+}
+
+/** How many check-in messages the user has sent, for Journey stats. */
+export async function countReplies(viewer: Viewer): Promise<number> {
+  if (viewer.mode === "demo") return 4;
+  const { count, error } = await viewer.supabase
+    .from("chat_messages")
+    .select("id", { count: "exact", head: true })
+    .eq("role", "user");
+  if (error) console.error("countReplies failed:", error.code, error.message);
+  return count ?? 0;
+}
+
 /** Repeating check-ins that are in the past are shown at their next date. */
 function rollForward(goal: Goal): Goal {
   if (!goal.next_checkin_at || goal.frequency === "once") return goal;

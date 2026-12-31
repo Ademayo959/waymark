@@ -38,12 +38,12 @@ function inTwoWeeks() {
 export function ScanGoalsButton() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [scanning, start] = useTransition();
+  const [camera, setCamera] = useState(false);
   const [found, setFound] = useState<{ id: string; title: string }[] | null>(null);
 
-  function onPick(file: File | undefined) {
-    if (!file) return;
+  function scan(file: File) {
     start(async () => {
-      const loading = toast.loading("Reading your photo…");
+      const loading = toast.loading("Reading your goals…");
       try {
         const data = new FormData();
         data.set("image", await shrink(file));
@@ -59,6 +59,11 @@ export function ScanGoalsButton() {
     });
   }
 
+  function upload() {
+    setCamera(false);
+    inputRef.current?.click();
+  }
+
   return (
     <>
       <input
@@ -68,20 +73,196 @@ export function ScanGoalsButton() {
         className="sr-only"
         tabIndex={-1}
         aria-hidden="true"
-        onChange={(e) => onPick(e.currentTarget.files?.[0])}
+        onChange={(e) => {
+          const file = e.currentTarget.files?.[0];
+          if (file) scan(file);
+        }}
       />
       <button
         type="button"
         disabled={scanning}
-        onClick={() => inputRef.current?.click()}
-        title="Add goals from a photo of your list"
-        aria-label="Add goals from a photo"
+        onClick={() => {
+          // Live camera where the browser supports it, otherwise the file picker
+          // (which on phones offers the camera too).
+          if (typeof navigator.mediaDevices?.getUserMedia === "function") setCamera(true);
+          else upload();
+        }}
+        title="Snap your goals with the camera"
+        aria-label="Snap your goals with the camera"
         className="mr-2 flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-white transition-opacity hover:opacity-80 disabled:animate-pulse"
       >
         <CameraIcon width={18} height={18} />
       </button>
+      {camera &&
+        createPortal(
+          <CameraDialog
+            onClose={() => setCamera(false)}
+            onUpload={upload}
+            onCapture={(file) => {
+              setCamera(false);
+              scan(file);
+            }}
+          />,
+          document.body,
+        )}
       {found && createPortal(<SetupDialog goals={found} onClose={() => setFound(null)} />, document.body)}
     </>
+  );
+}
+
+type CameraState = "starting" | "live" | "denied" | "unavailable";
+
+/** Full-screen camera: asks for access, shows the live view, snaps a photo. */
+function CameraDialog({
+  onClose,
+  onCapture,
+  onUpload,
+}: {
+  onClose: () => void;
+  onCapture: (file: File) => void;
+  onUpload: () => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const [state, setState] = useState<CameraState>("starting");
+  const [facing, setFacing] = useState<"environment" | "user">("environment");
+
+  useEffect(() => {
+    dialogRef.current?.showModal();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    navigator.mediaDevices
+      .getUserMedia({
+        video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false,
+      })
+      .then((stream) => {
+        if (cancelled) return stream.getTracks().forEach((t) => t.stop());
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          void videoRef.current.play().catch(() => {});
+        }
+        setState("live");
+      })
+      .catch((error: DOMException) => {
+        if (cancelled) return;
+        setState(error.name === "NotAllowedError" || error.name === "SecurityError" ? "denied" : "unavailable");
+      });
+    return () => {
+      cancelled = true;
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    };
+  }, [facing]);
+
+  function snap() {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d")!.drawImage(video, 0, 0);
+    canvas.toBlob(
+      (blob) => {
+        if (blob) onCapture(new File([blob], "goals.jpg", { type: "image/jpeg" }));
+      },
+      "image/jpeg",
+      0.9,
+    );
+  }
+
+  const message =
+    state === "denied"
+      ? "Camera access is blocked. Allow the camera for this site in your browser settings, or upload a photo instead."
+      : state === "unavailable"
+        ? "We couldn't find a camera. Upload a photo of your goals instead."
+        : null;
+
+  return (
+    <dialog
+      ref={dialogRef}
+      onClose={onClose}
+      aria-label="Snap your goals"
+      className="m-0 h-dvh max-h-none w-screen max-w-none bg-black p-0 text-white backdrop:bg-black md:m-auto md:h-[min(720px,90dvh)] md:w-[min(560px,92vw)] md:rounded-[22px]"
+    >
+      <div className="relative flex h-full flex-col">
+        <div className="relative min-h-0 flex-1 overflow-hidden">
+          <video
+            ref={videoRef}
+            playsInline
+            muted
+            autoPlay
+            className={`h-full w-full object-cover ${facing === "user" ? "-scale-x-100" : ""}`}
+          />
+          {state === "live" && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-[8%] rounded-[18px] border-2 border-white/70 shadow-[0_0_0_9999px_rgba(0,0,0,0.25)]"
+            />
+          )}
+          <p className="absolute top-4 right-14 left-4 text-[15px] leading-5 drop-shadow md:top-5">
+            {state === "starting" && "Asking for camera access…"}
+            {state === "live" && "Fit your list inside the frame, then snap."}
+          </p>
+          {message && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-8 text-center">
+              <p className="max-w-[320px] text-[16px] leading-6">{message}</p>
+              <button
+                type="button"
+                onClick={onUpload}
+                className="h-11 rounded-full bg-white px-6 text-[15px] text-ink transition-opacity hover:opacity-90"
+              >
+                Upload a photo
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => dialogRef.current?.close()}
+            aria-label="Close camera"
+            className="absolute top-3 right-3 flex size-10 items-center justify-center rounded-full bg-black/40 hover:bg-black/60"
+          >
+            <svg width="16" height="16" viewBox="0 0 14 14" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M2 2l10 10M12 2L2 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div className="flex h-[112px] shrink-0 items-center justify-between px-8 pb-[env(safe-area-inset-bottom)]">
+          <button type="button" onClick={onUpload} className="w-20 text-left text-[14px] underline underline-offset-2">
+            Upload
+          </button>
+          <button
+            type="button"
+            onClick={snap}
+            disabled={state !== "live"}
+            aria-label="Take photo"
+            className="flex size-[72px] items-center justify-center rounded-full border-4 border-white transition-transform active:scale-95 disabled:opacity-40"
+          >
+            <span className="size-[56px] rounded-full bg-white" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setState("starting");
+              setFacing((f) => (f === "environment" ? "user" : "environment"));
+            }}
+            disabled={state === "starting"}
+            aria-label="Switch camera"
+            className="flex w-20 justify-end disabled:opacity-40"
+          >
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M20 7h-3l-2-3H9L7 7H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1z" />
+              <path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2M14 9.5V11h-1.5M10 16.5V15h1.5" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </dialog>
   );
 }
 

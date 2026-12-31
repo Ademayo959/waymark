@@ -126,7 +126,7 @@ async function Home() {
       {/* Add a goal */}
       <section id="add-goal" className={`${card} mt-6 scroll-mt-6`}>
         <h2 className={cardTitle}>Add a goal</h2>
-        <p className={cardSub}>Type it in, or tap the camera to pull goals from a photo of your list.</p>
+        <p className={cardSub}>Type it in, or tap the camera to snap your list and we&rsquo;ll add the goals for you.</p>
         <AddGoalForm />
       </section>
 

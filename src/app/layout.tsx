@@ -16,13 +16,31 @@ const caveat = Caveat({
   subsets: ["latin"],
 });
 
+const SITE = (process.env.SITE_URL || "https://waymark-anp.vercel.app").replace(/\/$/, "");
+const DESCRIPTION =
+  "Pick your checkpoints, then talk through your progress with an AI that remembers what you said you'd do.";
+
 export const metadata: Metadata = {
+  // Makes the share image URLs absolute, which X and WhatsApp need.
+  metadataBase: new URL(SITE.startsWith("http://localhost") ? "https://waymark-anp.vercel.app" : SITE),
   title: {
     default: "Waymark | Set your goals. We'll check on you.",
     template: "%s | Waymark",
   },
-  description:
-    "Pick your checkpoints, then talk through your progress with an AI that remembers what you said you'd do.",
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "Waymark",
+    title: "Waymark | Set your goals. We'll check on you.",
+    description: DESCRIPTION,
+    url: "/",
+    locale: "en_GB",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Waymark | Set your goals. We'll check on you.",
+    description: DESCRIPTION,
+  },
   applicationName: "Waymark",
   appleWebApp: { capable: true, title: "Waymark", statusBarStyle: "default" },
   formatDetection: { telephone: false },
